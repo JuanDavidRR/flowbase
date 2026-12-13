@@ -74,6 +74,13 @@ function validate(values: FormValues): FormErrors {
   return errors;
 }
 
+// GA4 client_id from the _ga cookie ("GA1.1.123.456" -> "123.456"). It is the
+// same value BigQuery exports as user_pseudo_id. Undefined if GA4 is blocked
+// or has not set the cookie yet.
+function getGaClientId(): string | undefined {
+  return document.cookie.match(/(?:^|;\s*)_ga=GA\d+\.\d+\.(\d+\.\d+)/)?.[1];
+}
+
 export default function DemoRequestForm() {
   const formId = useId();
   const [values, setValues] = useState<FormValues>(initialValues);
@@ -153,6 +160,8 @@ export default function DemoRequestForm() {
           ...values,
           selectedPlan,
           ...utmRef.current,
+          ga_client_id: getGaClientId(),
+          ab_variant: document.documentElement.dataset.abVariant,
         }),
       });
 
