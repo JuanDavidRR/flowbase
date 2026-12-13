@@ -81,6 +81,23 @@ function getGaClientId(): string | undefined {
   return document.cookie.match(/(?:^|;\s*)_ga=GA\d+\.\d+\.(\d+\.\d+)/)?.[1];
 }
 
+// Interest shown in this visit before submitting, read from the dataLayer:
+// plan click = 3, annual billing = 2, feature opened = 1. Each signal counts
+// once. Same weights as the BigQuery query, which also sees past visits.
+function getInterestLevel(): "alto" | "medio" | "bajo" {
+  const events = (window.dataLayer ?? []) as Array<Record<string, unknown>>;
+  const saw = (name: string) => events.some((entry) => entry.event === name);
+  const sawAnnual = events.some(
+    (entry) =>
+      entry.event === "toggle_billing" && entry.billingPeriod === "annual",
+  );
+  const score =
+    (saw("select_plan") ? 3 : 0) +
+    (sawAnnual ? 2 : 0) +
+    (saw("feature_expand") ? 1 : 0);
+  return score >= 3 ? "alto" : score >= 1 ? "medio" : "bajo";
+}
+
 export default function DemoRequestForm() {
   const formId = useId();
   const [values, setValues] = useState<FormValues>(initialValues);
@@ -162,6 +179,7 @@ export default function DemoRequestForm() {
           ...utmRef.current,
           ga_client_id: getGaClientId(),
           ab_variant: document.documentElement.dataset.abVariant,
+          interest_level: getInterestLevel(),
         }),
       });
 

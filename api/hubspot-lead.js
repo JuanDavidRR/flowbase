@@ -44,6 +44,10 @@ export default async function handler(request, response) {
   if (body.utm_campaign) properties.utm_campaign = body.utm_campaign;
   if (body.ga_client_id) properties.ga_client_id = body.ga_client_id;
   if (body.ab_variant) properties.ab_variant = body.ab_variant;
+  // Dropdown in HubSpot: any other value would make the whole upsert fail.
+  if (["alto", "medio", "bajo"].includes(body.interest_level)) {
+    properties.interest_level = body.interest_level;
+  }
   properties.plan_interest =
     (typeof body.selectedPlan === "string" && body.selectedPlan.trim()) ||
     "No plan selected";
